@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MAD · Menos Averigua Dios</title>
-<meta name="claude:search" content="Tienda online de ropa MAD (Menos Averigua Dios) con estética nu metal y psicodélica: fondo animado de caras hechas de líneas y ojos que miran, catálogo con filtros por categoría y talle, carrito y checkout con transferencia o Mercado Pago. Se conecta a una planilla de Google Sheets como panel de productos y pedidos.">
+<meta name="claude:search" content="Tienda online de ropa MAD (Menos Averigua Dios) con estética nu metal y psicodélica: fondo animado de caras hechas de líneas y ojos que miran, catálogo con filtros por categoría y talle, carrito que envía el pedido por WhatsApp para pagar por transferencia. Se conecta a una planilla de Google Sheets como panel de productos y pedidos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&display=swap">
 <style>
@@ -241,7 +241,7 @@ display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:cente
   <div class="info2">
     <div class="box"><div class="num">1</div><h3>Elegí y agregá</h3><p>Tocá una prenda, elegí el talle y sumala al carrito.</p></div>
     <div class="box"><div class="num">2</div><h3>Completá tus datos</h3><p>Nombre, WhatsApp y dirección de envío. Nada de formularios eternos.</p></div>
-    <div class="box"><div class="num">3</div><h3>Pagá como quieras</h3><p id="payText">Mercado Pago o transferencia (con descuento). Te avisamos cuando sale.</p></div>
+    <div class="box"><div class="num">3</div><h3>Mandalo por WhatsApp</h3><p id="payText">Por transferencia: el pedido sale por WhatsApp y te pasamos los datos.</p></div>
   </div>
   <div class="twocol" id="envios">
     <div class="box"><h2>Envíos</h2><ul id="shipList"></ul></div>
@@ -353,7 +353,7 @@ form.co .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px
 // Pegá acá la URL de la app web de Apps Script (termina en /exec). Vacía = modo demo.
 const API = '';
 
-const DEMO_CFG = {envio_gratis_desde:0,costo_envio:0,descuento_transferencia:0,tienda_abierta:'SI',whatsapp:'',promo_cantidad:3,promo_precio:20000,promo_categorias:'Remeras,Chombas'};
+const DEMO_CFG = {envio_gratis_desde:0,costo_envio:0,descuento_transferencia:0,tienda_abierta:'SI',whatsapp:'5491130352013',promo_cantidad:3,promo_precio:20000,promo_categorias:'Remeras,Chombas'};
 const DEMO = [
 {
 "id": "campera-old-bridge",
@@ -762,7 +762,7 @@ $('#grid').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if
 function renderInfo(){
   const g=+CFG.envio_gratis_desde, d=+CFG.descuento_transferencia;
   $('#shipList').innerHTML=[+CFG.costo_envio?`Envío a todo el país: ${money(CFG.costo_envio)}.`:'El envío se coordina por WhatsApp después de la compra.',g?`Gratis en compras desde ${money(g)}.`:'','Te pasamos el seguimiento por WhatsApp.'].filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('');
-  $('#payText').textContent='Mercado Pago o transferencia'+(d?` (${Math.round(d*100)}% off)`:'')+'. Te avisamos cuando sale.';
+  $('#payText').textContent='Por transferencia: el pedido te llega a WhatsApp y te pasamos los datos.';
   const w=String(CFG.whatsapp||'').replace(/\D/g,'');
   $('#jeansCta').innerHTML=w?`<a class="btn b-camel" href="https://wa.me/${w}?text=${encodeURIComponent('Hola! Me interesan los jeans de MAD.')}">Hablame por WhatsApp</a>`:'<span class="btn b-camel" style="cursor:default">Hablame por WhatsApp</span>';
   $('#contact').innerHTML=w?`WhatsApp: <a href="https://wa.me/${w}">+${esc(w)}</a>`:'';
@@ -850,15 +850,14 @@ function renderCart(){
       <label>Código postal<input name="codigo_postal" required inputmode="numeric" value="${v('codigo_postal')}"></label></div>
       <label>Provincia<input name="provincia" required value="${v('provincia')||'Buenos Aires'}"></label>
       <div class="pay" role="radiogroup" aria-label="Forma de pago">
-        <label><input type="radio" name="pago" value="Mercado Pago" checked> Mercado Pago</label>
-        <label><input type="radio" name="pago" value="Transferencia"> Transferencia${+CFG.descuento_transferencia?` (${Math.round(CFG.descuento_transferencia*100)}% off)`:''}</label>
+        <label><input type="radio" name="pago" value="Transferencia" checked> Transferencia bancaria (te pasamos los datos por WhatsApp)</label>
       </div>
       <label>Cupón (si tenés)<input name="cupon" autocomplete="off"></label>
       <label>Notas<textarea name="notas" rows="2" placeholder="Horario, referencia, lo que quieras contarnos"></textarea></label>
     </form>`;
-    F.innerHTML='<div id="sum"></div><div class="err" id="coErr" aria-live="assertive"></div><div style="display:flex;gap:10px"><button class="btn b-ghost" type="button" id="back">Volver</button><button class="btn b-camel" type="button" id="send" style="flex:1">Confirmar pedido</button></div>';
-    const upd=()=>{const f=$('#coForm');const t=totals(f.pago.value);$('#sum').innerHTML=`<div class="row2"><span>Subtotal</span><span>${money(t.sub)}</span></div>${promoRow(t)}${t.desc?`<div class="row2"><span>Descuento transferencia</span><span>−${money(t.desc)}</span></div>`:''}${envRow(t)}<div class="note">Si cargaste un cupón, el descuento se aplica al confirmar.</div><div class="row2 tot"><span>Total</span><span>${money(t.tot)}</span></div>`};
-    [...$('#coForm').pago].forEach(r=>r.addEventListener('change',upd)); upd();
+    F.innerHTML='<div id="sum"></div><div class="err" id="coErr" aria-live="assertive"></div><div style="display:flex;gap:10px"><button class="btn b-ghost" type="button" id="back">Volver</button><button class="btn b-camel" type="button" id="send" style="flex:1">Enviar pedido por WhatsApp</button></div>';
+    const upd=()=>{const t=totals('Transferencia');$('#sum').innerHTML=`<div class="row2"><span>Subtotal</span><span>${money(t.sub)}</span></div>${promoRow(t)}${t.desc?`<div class="row2"><span>Descuento transferencia</span><span>−${money(t.desc)}</span></div>`:''}${envRow(t)}<div class="note">Si cargaste un cupón, el descuento se aplica al confirmar.</div><div class="row2 tot"><span>Total</span><span>${money(t.tot)}</span></div>`};
+    $('#coForm').querySelectorAll('[name=pago]').forEach(r=>r.addEventListener('change',upd)); upd();
   }
 }
 $('#dBody').addEventListener('click',e=>{
@@ -875,33 +874,43 @@ $('#dFoot').addEventListener('click',async e=>{
   if(t.id==='send')sendOrder(t);
 });
 function alertIn(m){const n=document.createElement('div');n.className='note';n.textContent=m;$('#dFoot').prepend(n)}
+function textoPedido(num,data,t){
+  const L=cart.map(l=>{const p=PRODS.find(x=>x.id===l.id);return `• ${l.q} x ${p.nombre}${l.t&&l.t!=='Consultar'?' (talle '+l.t+')':l.t==='Consultar'?' (talle a confirmar)':''} · ${money(p.precio*l.q)}`});
+  return [`Hola! Quiero hacer este pedido en MAD (${num}):`,'§',...L,'§',
+    `Subtotal: ${money(t.sub)}`,
+    t.promo?`Promo ${CFG.promo_cantidad} x ${money(CFG.promo_precio)}: −${money(t.promo)}`:'',
+    t.env?`Envío: ${money(t.env)}`:'Envío: a coordinar',
+    `TOTAL: ${money(t.tot)}`,'§','Pago: Transferencia','§',
+    `Nombre: ${data.nombre}`,`WhatsApp: ${data.whatsapp}`,`Email: ${data.email}`,
+    data.dni_cuit?`DNI/CUIT: ${data.dni_cuit}`:'',
+    `Dirección: ${data.direccion}, ${data.localidad}, ${data.provincia} (CP ${data.codigo_postal})`,
+    data.notas?`Notas: ${data.notas}`:''].filter(Boolean).map(x=>x==='§'?'':x).join('\n');
+}
 async function sendOrder(btn){
   const f=$('#coForm'), err=$('#coErr');
-  const data=Object.fromEntries(new FormData(f));
+  const data=Object.fromEntries(new FormData(f)); data.pago='Transferencia';
   const miss=['nombre','email','whatsapp','direccion','localidad','codigo_postal','provincia'].filter(k=>!String(data[k]||'').trim());
   if(miss.length){err.textContent='Completá los campos que faltan.';f.elements[miss[0]].focus();return}
   if(!/^\S+@\S+\.\S+$/.test(data.email)){err.textContent='Revisá el email.';f.email.focus();return}
   store.set('mad_cliente',{...data,cupon:'',notas:''});
-  btn.disabled=true;btn.textContent='Enviando…';err.textContent='';
-  const payload={action:'pedido',cliente:data,pago:data.pago,cupon:data.cupon||'',notas:data.notas||'',items:cart.map(l=>({id:l.id,talle:l.t,cant:l.q}))};
-  let r;
-  try{
-    if(demo){const t=totals(data.pago);r={ok:true,pedido:'M-DEMO',total:t.tot,pago:data.pago,demo:true}}
-    else{const res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});r=await res.json()}
-  }catch(e){r={ok:false,error:'No pudimos conectarnos. Probá de nuevo en un momento.'}}
-  if(!r.ok){err.textContent=r.error||'Algo salió mal.';btn.disabled=false;btn.textContent='Confirmar pedido';if(r.refrescar)loadData();return}
-  cart=[];saveCart();step='done';renderCart();
   const w=String(CFG.whatsapp||'').replace(/\D/g,'');
-  const wa=w?`https://wa.me/${w}?text=${encodeURIComponent('Hola! Hice el pedido '+r.pedido+' en MAD.')}`:'';
-  let pay='';
-  if(r.mp_url)pay=`<p>Te llevamos a Mercado Pago para pagar.</p><a class="btn b-camel" href="${esc(r.mp_url)}">Pagar con Mercado Pago</a>`;
-  else if(r.pago==='Transferencia'&&r.transferencia)pay=`<div class="bank"><b>Datos para transferir</b><br>${esc(r.transferencia)}<br><br>Monto: <b>${money(r.total)}</b><br>Mandanos el comprobante por WhatsApp.</div>`;
-  else if(r.pago==='Mercado Pago')pay='<p>Te mandamos el link de pago por WhatsApp o email en un ratito.</p>';
+  const win=w?window.open('','_blank'):null; // se abre ya, dentro del toque, para que el navegador no lo bloquee
+  btn.disabled=true;btn.textContent='Enviando…';err.textContent='';
+  const t=totals('Transferencia');
+  let r={ok:true,pedido:'M-'+Date.now().toString(36).slice(-5).toUpperCase(),total:t.tot};
+  if(API){
+    try{const res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'pedido',cliente:data,pago:'Transferencia',cupon:data.cupon||'',notas:data.notas||'',items:cart.map(l=>({id:l.id,talle:l.t,cant:l.q}))})});
+      const j=await res.json(); if(j.ok)r=j; else if(j.refrescar){err.textContent=j.error;btn.disabled=false;btn.textContent='Confirmar pedido';if(win)win.close();loadData();return}
+    }catch(e){} // si la planilla no responde, el pedido igual sale por WhatsApp
+  }
+  const wa=w?`https://wa.me/${w}?text=${encodeURIComponent(textoPedido(r.pedido,data,t))}`:'';
+  if(win){try{win.location.href=wa}catch(e){location.href=wa}} else if(wa){location.href=wa}
+  cart=[];saveCart();step='done';renderCart();
   $('#dBody').innerHTML=`<div class="done"><svg width="90" height="90" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#7e2433"/><path d="M20 52 Q50 82 80 52" fill="none" stroke="#efe6d4" stroke-width="6" stroke-linecap="round"/></svg>
-   <h3>¡Pedido recibido!</h3><div class="code">${esc(r.pedido)}</div><p>Total: <b>${money(r.total)}</b></p>${pay}
-   ${r.demo?'<p class="note">Esto es una simulación: la tienda todavía no está conectada a la planilla.</p>':'<p class="note">Te llegó un mail con el detalle.</p>'}</div>`;
-  $('#dFoot').innerHTML=(wa?`<a class="btn b-bordo" href="${wa}">Escribirnos por WhatsApp</a>`:'')+'<button class="btn b-ghost" type="button" data-close>Seguir mirando</button>';
-  if(r.mp_url)setTimeout(()=>{try{location.href=r.mp_url}catch(e){}},1500);
+   <h3>¡Pedido armado!</h3><div class="code">${esc(r.pedido)}</div><p>Total: <b>${money(r.total)}</b></p>
+   <p>Se abrió WhatsApp con tu pedido. <b>Tocá enviar</b> y te pasamos los datos para la transferencia.</p>
+   <p class="note">¿No se abrió? Usá el botón de abajo.</p></div>`;
+  $('#dFoot').innerHTML=(wa?`<a class="btn b-camel" href="${esc(wa)}" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>`:'')+'<button class="btn b-ghost" type="button" data-close>Seguir mirando</button>';
 }
 
 /* ===== paneles ===== */
@@ -929,7 +938,7 @@ function renderAll(){renderFilters();renderGrid();renderInfo();saveCart()}
 // subido junto a index.html; si no, el video de YouTube (yt). "desde" = segundo donde arranca.
 const TEMAS=[
   {nombre:'Somewhere I Belong · Linkin Park', mp3:'musica.mp3', yt:'-YQ8IbVIwPM', desde:62},
-  {nombre:'The Pot · TOOL', mp3:'the-pot.mp3', yt:'', desde:0} // pegá en yt el código del video de YouTube si no subís el MP3
+  {nombre:'The Pot · TOOL', mp3:'the-pot.mp3', yt:'civuoU_NE38', desde:0} // audio oficial del canal de TOOL
 ];
 let idx=0, player=null, mudo=true, modo='', ytCargado=false, pendiente=null, saltos=0;
 const audio=new Audio(); audio.preload='auto';
