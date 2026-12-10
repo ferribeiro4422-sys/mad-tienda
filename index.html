@@ -406,7 +406,7 @@ const DEMO = [
 "nombre": "Remera Levi's ringer",
 "categoria": "Remeras",
 "descripcion": "Blanca con cuello y puños rojos y franja con logo al pecho.",
-"precio": 10000,
+"precio": 7000,
 "talles": {
 "M": 1
 },
@@ -422,7 +422,7 @@ const DEMO = [
 "nombre": "Remera Nike palmeras",
 "categoria": "Remeras",
 "descripcion": "Blanca con estampa grande de palmeras y cielo en colores vivos.",
-"precio": 10000,
+"precio": 7000,
 "talles": {
 "Consultar": 1
 },
@@ -438,7 +438,7 @@ const DEMO = [
 "nombre": "Remera Old Bridge bordó",
 "categoria": "Remeras",
 "descripcion": "Bordó con estampa \"Old Bridge London\" efecto gastado.",
-"precio": 10000,
+"precio": 7000,
 "talles": {
 "L": 1
 },
@@ -454,7 +454,7 @@ const DEMO = [
 "nombre": "Remera adidas roja",
 "categoria": "Remeras",
 "descripcion": "Roja con logo grande blanco al frente.",
-"precio": 10000,
+"precio": 7000,
 "talles": {
 "Consultar": 1
 },
@@ -470,7 +470,7 @@ const DEMO = [
 "nombre": "Remera Jordan Flight gris",
 "categoria": "Remeras",
 "descripcion": "Gris melange con Jumpman y \"Flight\" en rojo, estampa efecto gastado.",
-"precio": 10000,
+"precio": 7000,
 "talles": {
 "Consultar": 1
 },
@@ -487,7 +487,7 @@ const DEMO = [
 "nombre": "Remera Champion celeste",
 "categoria": "Remeras",
 "descripcion": "Celeste con logo Champion al pecho.",
-"precio": 10000,
+"precio": 7000,
 "talles": {
 "Consultar": 1
 },
@@ -600,7 +600,7 @@ const DEMO = [
 "nombre": "Chomba Original Penguin celeste",
 "categoria": "Chombas",
 "descripcion": "Celeste con bolsillo y pingüino bordado, cuello con vivo blanco. Heritage slim fit.",
-"precio": 0,
+"precio": 7000,
 "talles": {
 "M": 1
 },
@@ -616,7 +616,7 @@ const DEMO = [
 "nombre": "Chomba Original Penguin rayada",
 "categoria": "Chombas",
 "descripcion": "Rayas anchas en azul, rosa y violeta, cuello azul y pingüino bordado en el bolsillo. Heritage slim fit.",
-"precio": 0,
+"precio": 7000,
 "talles": {
 "XL": 1
 },
@@ -633,7 +633,7 @@ const DEMO = [
 "nombre": "Pantalón chino Old Bridge camel",
 "categoria": "Pantalones",
 "descripcion": "Gabardina color camel, corte recto, costuras al tono.",
-"precio": 0,
+"precio": 7000,
 "talles": {
 "32": 1
 },
@@ -929,11 +929,11 @@ function cargarYT(){
   };
 }
 // Si junto a index.html hay un archivo musica.mp3, se usa ese (más confiable). Si no, el video de YouTube.
-const tema=new Audio('musica.mp3');tema.preload='auto';let usaMp3=false;
+const tema=new Audio();tema.preload='auto';let usaMp3=false;
 tema.addEventListener('loadedmetadata',()=>{usaMp3=true;tema.currentTime=CORO;
   tema.play().then(()=>{mudo=false;marcarSonando()}).catch(()=>{tema.muted=true;tema.play().then(marcarSonando).catch(()=>{});$('#tapHint').hidden=false;$('#music').classList.add('paused')})});
 tema.addEventListener('ended',()=>{tema.currentTime=CORO;tema.play()});
-tema.addEventListener('error',cargarYT);
+fetch('musica.mp3',{method:'HEAD',cache:'no-store'}).then(r=>{if(r.ok&&!/text\/html/.test(r.headers.get('content-type')||'')){tema.src='musica.mp3';tema.load()}else cargarYT()}).catch(cargarYT);
 function subirMp3(){tema.muted=false;tema.volume=1;tema.play().then(()=>{mudo=false;marcarSonando();$('#tapHint').hidden=true;$('#music').classList.remove('paused')}).catch(()=>{})}
 ['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>{if(mudo)(usaMp3?subirMp3():subirVolumen())},{passive:true}));
 // Los ojos del sello te miran de frente
