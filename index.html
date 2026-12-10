@@ -908,7 +908,8 @@ async function sendOrder(btn){
   cart=[];saveCart();step='done';renderCart();
   $('#dBody').innerHTML=`<div class="done"><svg width="90" height="90" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#7e2433"/><path d="M20 52 Q50 82 80 52" fill="none" stroke="#efe6d4" stroke-width="6" stroke-linecap="round"/></svg>
    <h3>¡Pedido armado!</h3><div class="code">${esc(r.pedido)}</div><p>Total: <b>${money(r.total)}</b></p>
-   <p>Se abrió WhatsApp con tu pedido. <b>Tocá enviar</b> y te pasamos los datos para la transferencia.</p>
+   ${r.transferencia?`<div class="bank"><b>Datos para transferir</b><br>${esc(r.transferencia)}<br>Monto: <b>${money(r.total)}</b></div>`:''}
+   <p>Se abrió WhatsApp con tu pedido. <b>Tocá enviar</b>${r.transferencia?' y después mandanos el comprobante por ahí.':' y te pasamos los datos para la transferencia.'}</p>
    <p class="note">¿No se abrió? Usá el botón de abajo.</p></div>`;
   $('#dFoot').innerHTML=(wa?`<a class="btn b-camel" href="${esc(wa)}" target="_blank" rel="noopener">Enviar pedido por WhatsApp</a>`:'')+'<button class="btn b-ghost" type="button" data-close>Seguir mirando</button>';
 }
