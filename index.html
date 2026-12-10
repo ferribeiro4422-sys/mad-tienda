@@ -1023,65 +1023,17 @@ $('#mPrev').onclick=anterior;$('#mNext').onclick=()=>siguiente(false);$('#mPlay'
 ['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,e=>{if(mudo&&!(e.target.closest&&e.target.closest('#mPlay')))subirVolumen()},{passive:true}));
 tocar(0);
 
-/* ===== sonidos de memes (todos sintetizados en la página, sin archivos) ===== */
-let actx=null, rev=null;
-function AC(){actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();
-  if(!rev){const c=actx;rev=c.createConvolver();const len=Math.floor(c.sampleRate*2.8),b=c.createBuffer(2,len,c.sampleRate);
-    for(let ch=0;ch<2;ch++){const x=b.getChannelData(ch);for(let i=0;i<len;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.4)}
-    rev.buffer=b;const g=c.createGain();g.gain.value=.7;rev.connect(g);g.connect(c.destination)}
-  return actx}
-function salida(c,{eco=0,wet=.4,vol=.8}={}){const out=c.createGain();out.gain.value=vol;out.connect(c.destination);const w=c.createGain();w.gain.value=wet;out.connect(w);w.connect(rev);
-  if(eco){const dl=c.createDelay(1);dl.delayTime.value=eco;const fb=c.createGain();fb.gain.value=.45;out.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(c.destination);setTimeout(()=>{try{dl.disconnect();fb.disconnect()}catch(e){}},6000)}
-  setTimeout(()=>{try{out.disconnect();w.disconnect()}catch(e){}},6000);return out}
-function ruido(c,d){const b=c.createBuffer(1,Math.max(1,Math.floor(c.sampleRate*d)),c.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;const s=c.createBufferSource();s.buffer=b;return s}
-function env(c,t,a,d,peak=1){const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.001,t+d);return g}
-const SFX={
-  pedo(){const c=AC(),t=c.currentTime,d=.45+Math.random()*.35,f=80+Math.random()*35;
-    const o=c.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(f*1.15,t);o.frequency.linearRampToValueAtTime(f*.62,t+d);
-    const am=c.createGain();am.gain.value=.55;const l=c.createOscillator();l.type='square';l.frequency.value=20+Math.random()*12;const lg=c.createGain();lg.gain.value=.45;l.connect(lg);lg.connect(am.gain);
-    const n=ruido(c,d),bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=260;const ng=c.createGain();ng.gain.value=.4;
-    const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=750;const e=env(c,t,.02,d);
-    o.connect(am);n.connect(bp);bp.connect(ng);ng.connect(am);am.connect(lp);lp.connect(e);e.connect(salida(c,{eco:.24,wet:.7}));
-    o.start(t);l.start(t);n.start(t);o.stop(t+d+.05);l.stop(t+d+.05)},
-  boom(){const c=AC(),t=c.currentTime;const o=c.createOscillator();o.type='sine';o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(38,t+.9);
-    const e=env(c,t,.005,1.6,1.2);const n=ruido(c,.08),nl=c.createBiquadFilter();nl.type='lowpass';nl.frequency.value=400;const ne=env(c,t,.002,.12,.8);
-    o.connect(e);n.connect(nl);nl.connect(ne);const s=salida(c,{wet:.8,vol:1});e.connect(s);ne.connect(s);o.start(t);n.start(t);o.stop(t+1.7)},
-  bocina(){const c=AC(),t=c.currentTime,s=salida(c,{wet:.3,vol:.35});
-    [[0,.18],[.22,.18],[.44,.7]].forEach(([dt,d])=>{[440,554,659].forEach(f=>{const o=c.createOscillator();o.type='sawtooth';o.frequency.value=f*(1+Math.random()*.01);const e=env(c,t+dt,.01,d);o.connect(e);e.connect(s);o.start(t+dt);o.stop(t+dt+d+.05)})})},
-  bonk(){const c=AC(),t=c.currentTime;const o=c.createOscillator();o.type='triangle';o.frequency.setValueAtTime(520,t);o.frequency.exponentialRampToValueAtTime(180,t+.12);
-    const e=env(c,t,.002,.25,1);const n=ruido(c,.04),hp=c.createBiquadFilter();hp.type='bandpass';hp.frequency.value=1800;const ne=env(c,t,.001,.05,.6);
-    const s=salida(c,{wet:.25});o.connect(e);e.connect(s);n.connect(hp);hp.connect(ne);ne.connect(s);o.start(t);n.start(t);o.stop(t+.3)},
-  silbato(){const c=AC(),t=c.currentTime,up=Math.random()<.5;const o=c.createOscillator();o.type='sine';
-    o.frequency.setValueAtTime(up?500:1800,t);o.frequency.exponentialRampToValueAtTime(up?1900:450,t+.55);
-    const v=c.createOscillator();v.frequency.value=6;const vg=c.createGain();vg.gain.value=15;v.connect(vg);vg.connect(o.frequency);
-    const e=env(c,t,.03,.6,.6);o.connect(e);e.connect(salida(c,{wet:.3}));o.start(t);v.start(t);o.stop(t+.65);v.stop(t+.65)},
-  trombon(){const c=AC(),t=c.currentTime,s=salida(c,{wet:.35,vol:.5});const notas=[[311,.32],[293,.32],[277,.32],[262,1]];let dt=0;
-    notas.forEach(([f,d],i)=>{const o=c.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(f,t+dt);if(i===3){const v=c.createOscillator();v.frequency.value=5;const vg=c.createGain();vg.gain.value=8;v.connect(vg);vg.connect(o.frequency);v.start(t+dt);v.stop(t+dt+d)}
-      const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;const e=env(c,t+dt,.04,d);o.connect(lp);lp.connect(e);e.connect(s);o.start(t+dt);o.stop(t+dt+d+.05);dt+=d})},
-  boing(){const c=AC(),t=c.currentTime;const o=c.createOscillator();o.type='sine';o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(420,t+.5);
-    const v=c.createOscillator();v.frequency.setValueAtTime(28,t);v.frequency.linearRampToValueAtTime(8,t+.5);const vg=c.createGain();vg.gain.value=60;v.connect(vg);vg.connect(o.frequency);
-    const e=env(c,t,.005,.55,.8);o.connect(e);e.connect(salida(c,{wet:.2}));o.start(t);v.start(t);o.stop(t+.6);v.stop(t+.6)},
-  caja(){const c=AC(),t=c.currentTime,s=salida(c,{wet:.3,vol:.5});[[1319,0],[1760,.08],[2637,.16]].forEach(([f,dt])=>{const o=c.createOscillator();o.type='square';o.frequency.value=f;const e=env(c,t+dt,.002,.5,.5);o.connect(e);e.connect(s);o.start(t+dt);o.stop(t+dt+.55)})},
-  // pez globo: un quejido largo tipo "uuuhhh" (voz sintetizada con formantes)
-  pez(){const c=AC(),t=c.currentTime,d=1.5;const o=c.createOscillator();o.type='sawtooth';
-    o.frequency.setValueAtTime(150,t);o.frequency.linearRampToValueAtTime(235,t+.45);o.frequency.linearRampToValueAtTime(200,t+.9);o.frequency.linearRampToValueAtTime(120,t+d);
-    const v=c.createOscillator();v.frequency.value=5.5;const vg=c.createGain();vg.gain.value=7;v.connect(vg);vg.connect(o.frequency);
-    const mix=c.createGain();mix.gain.value=1;
-    [[380,6,1],[820,8,.5],[2500,10,.12]].forEach(([f,q,g])=>{const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.setValueAtTime(f,t);bp.frequency.linearRampToValueAtTime(f*1.25,t+.6);bp.Q.value=q;const gg=c.createGain();gg.gain.value=g*3;o.connect(bp);bp.connect(gg);gg.connect(mix)});
-    const br=ruido(c,d),bh=c.createBiquadFilter();bh.type='highpass';bh.frequency.value=2000;const bg=c.createGain();bg.gain.value=.05;br.connect(bh);bh.connect(bg);bg.connect(mix);
-    const e=c.createGain();e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.9,t+.15);e.gain.setValueAtTime(.9,t+d*.7);e.gain.exponentialRampToValueAtTime(.001,t+d);
-    mix.connect(e);e.connect(salida(c,{wet:.35,vol:.9}));o.start(t);v.start(t);br.start(t);o.stop(t+d+.05);v.stop(t+d+.05)}
-};
-const BOTONES=['pedo','boom','bocina','bonk','silbato','trombon','boing','caja'];
-let ultimo='';
-function memeAlAzar(){let k;do{k=BOTONES[Math.floor(Math.random()*BOTONES.length)]}while(k===ultimo&&BOTONES.length>1);ultimo=k;try{SFX[k]()}catch(e){}}
+/* ===== sonidos propios =====
+   Archivos de audio en la carpeta sonidos/ (mp3). Para asignarlos:
+   producto = suena al abrir una prenda · botones = suena uno al azar al tocar cualquier botón */
+const SONIDOS={producto:[], botones:[]};
+const cache={};
+function sonar(lista){if(!lista||!lista.length)return;const f=lista[Math.floor(Math.random()*lista.length)];
+  try{const a=(cache[f]=cache[f]||new Audio(f));a.currentTime=0;a.play().catch(()=>{})}catch(e){}}
 document.addEventListener('click',e=>{
-  const card=e.target.closest('.card');
-  if(card){try{SFX.pez()}catch(x){}return} // abrir un producto: pez globo
-  if(e.target.closest('button,a.btn,.chip,[role=button],nav a,.brand,.rm,#music button'))memeAlAzar();
+  if(e.target.closest('.card')){sonar(SONIDOS.producto);return}
+  if(e.target.closest('button,a.btn,.chip,[role=button],nav a,.brand,.rm'))sonar(SONIDOS.botones);
 },true);
-
-
 
 // Los ojos del sello te miran de frente
 function mirarDeFrente(root){
