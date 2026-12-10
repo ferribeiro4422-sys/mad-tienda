@@ -90,7 +90,7 @@ main,header,footer{position:relative;z-index:1}
 </style>
 <div id="music" aria-live="polite">
   <div class="eq" aria-hidden="true"><i></i><i></i><i></i></div>
-  <span>Somewhere I Belong · Linkin Park</span>
+  <span id="mNow">Somewhere I Belong · Linkin Park</span>
 </div>
 <div id="ytbox"></div>
 
@@ -115,6 +115,7 @@ nav a:hover{background:rgba(239,230,212,.08)}
     </a>
     <nav aria-label="Principal">
       <a href="#catalogo">Catálogo</a>
+      <a href="#jeans">Jeans</a>
       <a href="#como" class="hide-s">Cómo comprar</a>
       <a href="#envios" class="hide-s">Envíos y cambios</a>
       <button class="btn b-ghost" id="cartBtn" type="button" aria-label="Abrir carrito">
@@ -198,6 +199,27 @@ nav a:hover{background:rgba(239,230,212,.08)}
     </div>
     <div class="chips" id="chips" role="group" aria-label="Categorías"></div>
     <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<style>
+.jeans{position:relative;overflow:hidden;border-radius:28px;margin-bottom:40px;padding:clamp(28px,5vw,56px);border:2px dashed rgba(236,197,143,.55);outline:6px solid #2b4a7e;outline-offset:-14px;
+background:repeating-linear-gradient(45deg,rgba(255,255,255,.05) 0 2px,transparent 2px 6px),repeating-linear-gradient(-45deg,rgba(0,0,0,.18) 0 2px,transparent 2px 5px),linear-gradient(135deg,#3a5f9a,#1f3a66 60%,#162b4d);
+display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
+.jeans h2{font-size:clamp(44px,8vw,96px);color:#efe6d4;letter-spacing:2px;text-shadow:0 4px 0 #0d1a30}
+.jeans p{margin:8px 0 0;font-size:clamp(18px,2.2vw,22px);color:#e6ecf7;max-width:36ch}
+.jeans .tag30{display:inline-block;margin-top:14px;padding:6px 14px;border-radius:8px;background:#c08a4e;color:#141c2e;font-weight:700}
+.jeans .btn{font-size:18px;min-height:54px;padding:0 28px}
+@media(max-width:700px){.jeans{grid-template-columns:1fr}}
+</style>
+<section class="wrap" id="jeans">
+  <div class="jeans">
+    <div>
+      <h2>JEANS</h2>
+      <p>Tengo stock de 30 jeans, si te interesa hablame.</p>
+      <span class="tag30">30 jeans en stock</span>
+    </div>
+    <div id="jeansCta"></div>
   </div>
 </section>
 
@@ -330,7 +352,6 @@ form.co .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px
 /* ===== CONFIGURACIÓN ===== */
 // Pegá acá la URL de la app web de Apps Script (termina en /exec). Vacía = modo demo.
 const API = '';
-const YT_ID = '-YQ8IbVIwPM'; // Somewhere I Belong (video oficial)
 
 const DEMO_CFG = {envio_gratis_desde:0,costo_envio:0,descuento_transferencia:0,tienda_abierta:'SI',whatsapp:'',promo_cantidad:3,promo_precio:20000,promo_categorias:'Remeras,Chombas'};
 const DEMO = [
@@ -743,6 +764,7 @@ function renderInfo(){
   $('#shipList').innerHTML=[+CFG.costo_envio?`Envío a todo el país: ${money(CFG.costo_envio)}.`:'El envío se coordina por WhatsApp después de la compra.',g?`Gratis en compras desde ${money(g)}.`:'','Te pasamos el seguimiento por WhatsApp.'].filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('');
   $('#payText').textContent='Mercado Pago o transferencia'+(d?` (${Math.round(d*100)}% off)`:'')+'. Te avisamos cuando sale.';
   const w=String(CFG.whatsapp||'').replace(/\D/g,'');
+  $('#jeansCta').innerHTML=w?`<a class="btn b-camel" href="https://wa.me/${w}?text=${encodeURIComponent('Hola! Me interesan los jeans de MAD.')}">Hablame por WhatsApp</a>`:'<span class="btn b-camel" style="cursor:default">Hablame por WhatsApp</span>';
   $('#contact').innerHTML=w?`WhatsApp: <a href="https://wa.me/${w}">+${esc(w)}</a>`:'';
   $('#demoNote').style.display=demo?'':'none';
   const pn=$('#promoNote'); if(+CFG.promo_cantidad&&+CFG.promo_precio){pn.hidden=false;pn.textContent=`Promo: llevás ${CFG.promo_cantidad} ${String(CFG.promo_categorias||'prendas').toLowerCase().replace(',',' o ')} por ${money(CFG.promo_precio)}`}else pn.hidden=true;
@@ -903,39 +925,81 @@ async function loadData(){
 function renderAll(){renderFilters();renderGrid();renderInfo();saveCart()}
 
 /* ===== entrada y música ===== */
-// La música arranca sola apenas abre la página, justo antes del primer estribillo, y se repite siempre.
-const CORO=62; // segundo del video donde arranca (el estribillo entra ~1:04). Ajustable.
-let player=null, sonando=false, mudo=true;
-function marcarSonando(){sonando=true;$('#music').classList.add('on')}
-function subirVolumen(){if(!player||!player.unMute)return;player.unMute();player.setVolume(100);mudo=false;if(player.getPlayerState&&player.getPlayerState()!==1)player.playVideo();$('#tapHint').hidden=true;$('#music').classList.remove('paused')}
-let ytCargado=false;
-function cargarYT(){
-  if(ytCargado)return;ytCargado=true;
+// Lista de temas: suena uno detrás del otro y vuelve a empezar. Para cada tema usa el MP3 si está
+// subido junto a index.html; si no, el video de YouTube (yt). "desde" = segundo donde arranca.
+const TEMAS=[
+  {nombre:'Somewhere I Belong · Linkin Park', mp3:'musica.mp3', yt:'-YQ8IbVIwPM', desde:62},
+  {nombre:'The Pot · TOOL', mp3:'the-pot.mp3', yt:'', desde:0} // pegá en yt el código del video de YouTube si no subís el MP3
+];
+let idx=0, player=null, mudo=true, modo='', ytCargado=false, pendiente=null, saltos=0;
+const audio=new Audio(); audio.preload='auto';
+function ok(){saltos=0;$('#music').classList.add('on');if(!mudo){$('#tapHint')&&($('#tapHint').hidden=true);$('#music').classList.remove('paused')}}
+function avisarMudo(){mudo=true;$('#tapHint')&&($('#tapHint').hidden=false);$('#music').classList.add('on','paused')}
+async function existe(u){try{const r=await fetch(u,{method:'HEAD',cache:'no-store'});return r.ok&&!/text\/html/.test(r.headers.get('content-type')||'')}catch(e){return false}}
+function siguiente(){if(++saltos>TEMAS.length*2)return;tocar((idx+1)%TEMAS.length)}
+async function tocar(i){
+  idx=i;const t=TEMAS[i];$('#mNow').textContent=t.nombre;
+  if(t.mp3&&await existe(t.mp3)){
+    modo='mp3';if(player&&player.pauseVideo)player.pauseVideo();
+    audio.src=t.mp3;audio.addEventListener('loadedmetadata',()=>{try{audio.currentTime=t.desde||0}catch(e){}},{once:true});
+    audio.muted=mudo&&audio.muted;
+    try{audio.muted=false;await audio.play();mudo=false;ok()}
+    catch(e){audio.muted=true;audio.play().then(ok).catch(()=>{});avisarMudo()}
+    return;
+  }
+  if(t.yt){modo='yt';audio.pause();ytTocar(t);return}
+  siguiente();
+}
+audio.addEventListener('ended',siguiente);
+function ytTocar(t){
+  if(player&&player.loadVideoById){player.loadVideoById({videoId:t.yt,startSeconds:t.desde||0});if(mudo)player.mute();else{player.unMute();player.setVolume(100)}return}
+  pendiente=t;if(ytCargado)return;ytCargado=true;
   const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);
   window.onYouTubeIframeAPIReady=()=>{
     $('#ytbox').innerHTML='<div id="yt"></div>';
-    player=new YT.Player('yt',{width:200,height:113,videoId:YT_ID,
-      playerVars:{autoplay:1,start:CORO,playsinline:1,controls:0,disablekb:1,rel:0},
+    player=new YT.Player('yt',{width:200,height:113,videoId:pendiente.yt,
+      playerVars:{autoplay:1,start:pendiente.desde||0,playsinline:1,controls:0,disablekb:1,rel:0},
       events:{
         onReady:e=>{e.target.unMute();e.target.setVolume(100);e.target.playVideo();
-          setTimeout(()=>{ // si el navegador frenó el sonido, arranca sin volumen y sube con el primer toque
-            if(player.getPlayerState()!==1){player.mute();player.playVideo();$('#tapHint').hidden=false;$('#music').classList.add('paused')}
-            else{mudo=false}
-          },900)},
-        onStateChange:e=>{
-          if(e.data===1){marcarSonando();if(player.isMuted&&player.isMuted())$('#music').classList.add('paused')}
-          if(e.data===0){player.seekTo(CORO,true);player.playVideo()} // vuelve al estribillo, para siempre
-        }}});
+          setTimeout(()=>{if(player.getPlayerState()!==1){player.mute();player.playVideo();avisarMudo()}else{mudo=false;ok()}},900)},
+        onStateChange:e=>{if(e.data===1)ok();if(e.data===0)siguiente()},
+        onError:()=>siguiente()}});
   };
 }
-// Si junto a index.html hay un archivo musica.mp3, se usa ese (más confiable). Si no, el video de YouTube.
-const tema=new Audio();tema.preload='auto';let usaMp3=false;
-tema.addEventListener('loadedmetadata',()=>{usaMp3=true;tema.currentTime=CORO;
-  tema.play().then(()=>{mudo=false;marcarSonando()}).catch(()=>{tema.muted=true;tema.play().then(marcarSonando).catch(()=>{});$('#tapHint').hidden=false;$('#music').classList.add('paused')})});
-tema.addEventListener('ended',()=>{tema.currentTime=CORO;tema.play()});
-fetch('musica.mp3',{method:'HEAD',cache:'no-store'}).then(r=>{if(r.ok&&!/text\/html/.test(r.headers.get('content-type')||'')){tema.src='musica.mp3';tema.load()}else cargarYT()}).catch(cargarYT);
-function subirMp3(){tema.muted=false;tema.volume=1;tema.play().then(()=>{mudo=false;marcarSonando();$('#tapHint').hidden=true;$('#music').classList.remove('paused')}).catch(()=>{})}
-['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>{if(mudo)(usaMp3?subirMp3():subirVolumen())},{passive:true}));
+function subirVolumen(){
+  mudo=false;
+  if(modo==='mp3'){audio.muted=false;audio.volume=1;audio.play().catch(()=>{})}
+  else if(player&&player.unMute){player.unMute();player.setVolume(100);if(player.getPlayerState&&player.getPlayerState()!==1)player.playVideo()}
+  ok();
+}
+['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>{if(mudo)subirVolumen()},{passive:true}));
+tocar(0);
+
+/* ===== pedo con eco en cada botón (sintetizado, sin archivos) ===== */
+let actx=null, rev=null, revOut=null;
+function pedo(){
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();const c=actx;if(c.state==='suspended')c.resume();
+    if(!rev){rev=c.createConvolver();const len=Math.floor(c.sampleRate*2.8),b=c.createBuffer(2,len,c.sampleRate);
+      for(let ch=0;ch<2;ch++){const x=b.getChannelData(ch);for(let i=0;i<len;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.4)}
+      rev.buffer=b;revOut=c.createGain();revOut.gain.value=.75;rev.connect(revOut);revOut.connect(c.destination)}
+    const t=c.currentTime,d=.45+Math.random()*.35,f=80+Math.random()*35;
+    const o=c.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(f*1.15,t);o.frequency.linearRampToValueAtTime(f,t+.08);o.frequency.linearRampToValueAtTime(f*.62,t+d);
+    const am=c.createGain();am.gain.value=.55;const lfo=c.createOscillator();lfo.type='square';lfo.frequency.value=20+Math.random()*12;const lg=c.createGain();lg.gain.value=.45;lfo.connect(lg);lg.connect(am.gain);
+    const nb=c.createBuffer(1,Math.floor(c.sampleRate*d),c.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+    const ns=c.createBufferSource();ns.buffer=nb;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=260;bp.Q.value=.9;const ng=c.createGain();ng.gain.value=.4;
+    const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=750;
+    const env=c.createGain();env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(1,t+.02);env.gain.setValueAtTime(.85,t+d*.65);env.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(am);ns.connect(bp);bp.connect(ng);ng.connect(am);am.connect(lp);lp.connect(env);
+    const out=c.createGain();out.gain.value=.8;out.connect(c.destination);env.connect(out);
+    const dl=c.createDelay(1);dl.delayTime.value=.24;const fb=c.createGain();fb.gain.value=.5;env.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(out);
+    env.connect(rev);
+    o.start(t);lfo.start(t);ns.start(t);o.stop(t+d+.05);lfo.stop(t+d+.05);
+    setTimeout(()=>{try{out.disconnect();dl.disconnect();fb.disconnect()}catch(e){}},6000);
+  }catch(e){}
+}
+document.addEventListener('click',e=>{if(e.target.closest('button,a.btn,.chip,.card,[role=button],nav a,.brand,.rm'))pedo()},true);
+
 // Los ojos del sello te miran de frente
 function mirarDeFrente(root){
   root.querySelectorAll('g[clip-path]').forEach(g=>{
