@@ -55,7 +55,7 @@ function setup() {
     const email = Session.getEffectiveUser().getEmail();
     const filas = [
       ['email_aviso', email, 'Mail donde te llega el aviso de cada pedido'],
-      ['whatsapp', '', 'Tu WhatsApp con código de país, sin espacios. Ej: 5491112345678'],
+      ['whatsapp', '5491130352013', 'Tu WhatsApp con código de país, sin espacios. Ej: 5491112345678'],
       ['envio_gratis_desde', 0, 'Monto desde el que el envío es gratis (0 = nunca)'],
       ['costo_envio', 0, 'Costo de envío fijo (0 = se coordina por WhatsApp)'],
       ['promo_cantidad', 3, 'Promo: cuántas prendas (0 = sin promo)'],
@@ -297,12 +297,15 @@ function avisar_(f, cfg) {
   } catch (x) {}
   try {
     if (/^\S+@\S+\.\S+$/.test(f.email)) MailApp.sendEmail({
-      to: f.email, name: 'MAD · Menos Averigua Dios', subject: 'Recibimos tu pedido ' + f.pedido,
-      htmlBody: '<p>¡Hola ' + esc_(f.nombre.split(' ')[0]) + '! Recibimos tu pedido. No preguntes mucho: ya lo estamos preparando.</p>' + cuerpo +
-        (f.pago === 'Transferencia' && cfg.datos_transferencia ? '<p><b>Datos para transferir:</b><br>' + esc_(cfg.datos_transferencia) + '</p><p>Mandanos el comprobante respondiendo este mail o por WhatsApp.</p>' : '')
+      to: f.email, name: 'MAD · Menos Averigua Dios', subject: 'Gracias por tu compra · MAD',
+      htmlBody: '<div style="font-family:Arial,sans-serif;text-align:center">' +
+        '<p style="font-size:22px;font-weight:bold;margin:16px 0">Gracias por tu compra.</p>' +
+        '<img src="' + IMG_GRACIAS + '" alt="Gracias por tu compra" width="560" style="max-width:100%;height:auto;border-radius:12px">' +
+        '</div>'
     });
   } catch (x) {}
 }
+const IMG_GRACIAS = 'https://ferribeiro4422-sys.github.io/mad-tienda/fotos/gracias.jpg';
 function esc_(s) { return String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
 /* ======================= MERCADO PAGO ======================= */
