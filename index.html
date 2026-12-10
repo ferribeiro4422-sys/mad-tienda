@@ -351,7 +351,7 @@ form.co .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px
 {
 /* ===== CONFIGURACIÓN ===== */
 // Pegá acá la URL de la app web de Apps Script (termina en /exec). Vacía = modo demo.
-const API = '';
+const API = 'https://script.google.com/macros/s/AKfycbz77vd4bIoOHgHwbGqys9U2vYmEb8tNJX4SjLruVPR75_9MMxDGk9BGN3jv50Ph88k/exec';
 
 const DEMO_CFG = {envio_gratis_desde:0,costo_envio:0,descuento_transferencia:0,tienda_abierta:'SI',whatsapp:'5491130352013',promo_cantidad:3,promo_precio:20000,promo_categorias:'Remeras,Chombas'};
 const DEMO = [
@@ -767,7 +767,7 @@ function renderInfo(){
   $('#jeansCta').innerHTML=w?`<a class="btn b-camel" href="https://wa.me/${w}?text=${encodeURIComponent('Hola! Me interesan los jeans de MAD.')}">Hablame por WhatsApp</a>`:'<span class="btn b-camel" style="cursor:default">Hablame por WhatsApp</span>';
   $('#contact').innerHTML=w?`WhatsApp: <a href="https://wa.me/${w}">+${esc(w)}</a>`:'';
   $('#demoNote').style.display=demo?'':'none';
-  const pn=$('#promoNote'); if(+CFG.promo_cantidad&&+CFG.promo_precio){pn.hidden=false;pn.textContent=`Promo: llevás ${CFG.promo_cantidad} ${String(CFG.promo_categorias||'prendas').toLowerCase().replace(',',' o ')} por ${money(CFG.promo_precio)}`}else pn.hidden=true;
+  const pn=$('#promoNote'); if(+CFG.promo_cantidad&&+CFG.promo_precio){pn.hidden=false;pn.textContent=`Promo: llevás ${CFG.promo_cantidad} ${String(CFG.promo_categorias||'prendas').toLowerCase().replace(/\s*,\s*/g,' o ')} por ${money(CFG.promo_precio)}`}else pn.hidden=true;
 }
 
 /* ===== ficha de producto ===== */
@@ -927,7 +927,7 @@ async function loadData(){
   if(!API){renderAll();return}
   try{
     const r=await (await fetch(API+'?action=catalogo')).json();
-    if(r.ok){PRODS=r.productos;CFG={...DEMO_CFG,...r.config};demo=false}
+    if(r.ok){PRODS=r.productos;CFG={...DEMO_CFG,...r.config};if(!String(CFG.whatsapp||'').replace(/\D/g,''))CFG.whatsapp=DEMO_CFG.whatsapp;demo=false}
   }catch(e){demo=true}
   renderAll();
 }
